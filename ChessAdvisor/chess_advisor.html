@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Шахматный Советник PRO — Гроссмейстерский AI</title>
+<link rel="stylesheet" href="/chess_advisor.css" />
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>♟ Шахматный Советник PRO</span>
+    <span class="badge">💎 Гроссмейстер • Книга дебютов • HTML</span>
+  </div>
+  <div class="toolbar">
+    <button id="btnUndo" title="Отменить последний ход">↩ Назад</button>
+    <button id="btnFlip" title="Перевернуть доску">⇅ Перевернуть</button>
+    <button id="btnAnalyzeNow" class="primary">🔍 Глубокий анализ</button>
+    <button id="btnSpeak" title="Озвучивать советы голосом">🔇 Озвучка</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="board-area">
+    <div class="eval-bar-wrap" title="Оценка позиции">
+      <div class="eval-black" id="evalBlack" style="height: 50%"></div>
+      <div class="eval-white" id="evalWhite"></div>
+      <div class="eval-label top" id="evalTop">0.0</div>
+    </div>
+
+    <div class="board-col">
+      <div class="player-bar" id="topBar">
+        <div class="name"><span class="dot-turn"></span><span id="topName">Чёрные</span></div>
+        <div class="captured-list" id="topCap"></div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board-grid" id="boardGrid"></div>
+        <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800"></svg>
+      </div>
+
+      <div class="player-bar" id="botBar">
+        <div class="name"><span class="dot-turn"></span><span id="botName">Белые</span></div>
+        <div class="captured-list" id="botCap"></div>
+      </div>
+
+      <div class="pv-player" id="pvPlayer">
+        <span id="pvStatus">Просмотр варианта...</span>
+        <div style="display:flex; gap:6px;">
+          <button id="pvPrev">◀</button>
+          <button id="pvNext">▶</button>
+          <button id="pvExit" class="warn">Вернуться в партию</button>
+        </div>
+      </div>
+
+      <div class="bottom-actions">
+        <span class="opening-pill" id="openingLabel">📖 Дебют: Начальная позиция</span>
+        <button id="btnNew" class="danger-soft">↻ Новая партия</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="side-panel">
+    <div class="card">
+      <h3>
+        <span>Режим и сторона</span>
+        <span class="status-pill" id="gameStatusText">Ход белых</span>
+      </h3>
+      <div class="seg-group" style="margin-bottom:8px;">
+        <button id="sideW" class="active">♔ За Белых</button>
+        <button id="sideB">♚ За Чёрных</button>
+        <button id="sideBoth">⇄ Анализ вдвоём</button>
+      </div>
+      <div class="bot-controls-row">
+        <label style="font-size:12px; color:var(--muted); flex-shrink:0;">Сила бота:</label>
+        <select id="opponentMode">
+          <option value="bot_sf" selected>🐟 Stockfish 19 NNUE (МАКС · ~3400+ Эло)</option>
+          <option value="bot_gm">💎 Гроссмейстер (встроенный)</option>
+          <option value="bot_hard">🔥 Сильный</option>
+          <option value="bot_medium">🤖 Средний</option>
+          <option value="bot_easy">🌱 Лёгкий</option>
+          <option value="manual">🧑 Вручную (своя партия / зеркало)</option>
+        </select>
+        <label style="font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="chkArrows" checked /> Стрелки
+        </label>
+        <select id="playStyle" title="Стиль игры и рекомендаций" style="font-size:12px; padding:5px 7px;">
+          <option value="balanced" selected>🎯 Стиль: Баланс (ГМ)</option>
+          <option value="aggressive">⚔️ Стиль: Агрессия / Атака</option>
+          <option value="positional">🏰 Стиль: Позиционный</option>
+        </select>
+        <label style="font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer;" title="Приоритет сильных гамбитов и острых атак на мат">
+          <input type="checkbox" id="chkGambits" checked /> 🔥 Гамбиты
+        </label>
+      </div>
+      <div class="think-row">
+        <button id="btnMaxThink" type="button" title="Включает максимально глубокий расчёт ходов (Stockfish 19 до 2.4с + глубокий перебор)">🧠 Макс. думать: ВЫКЛ</button>
+        <div class="focus-group" role="group" aria-label="Фокус ума">
+          <span class="focus-label">Ум в:</span>
+          <button id="focusBoth" type="button" title="Одинаковая глубина расчёта за оба цвета">⚖️ Оба</button>
+          <button id="focusW" type="button" class="active" title="Весь ум и глубокий поиск — только за Белых (удобно в режиме вдвоём)">♔ Белых</button>
+          <button id="focusB" type="button" title="Весь ум и глубокий поиск — только за Чёрных (удобно в режиме вдвоём)">♚ Чёрных</button>
+        </div>
+      </div>
+      <div id="sfStatusBadge" style="margin-top:8px; font-size:11.5px; color:var(--accent); display:flex; align-items:center; gap:6px;">
+        <span>🐟 Stockfish 19 NNUE: инициализация...</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>Советы и разбор («что да как»)</span>
+        <span id="evalText" style="font-size:12px; color:var(--accent); text-transform:none;">Равная позиция</span>
+      </h3>
+
+      <div class="mate-banner" id="mateBanner">
+        <div class="title" id="mateTitle">⚡ Найден форсированный мат!</div>
+        <div class="line" id="mateLine"></div>
+        <button id="btnShowMate" class="warn">▶ Показать как поставить мат на доске</button>
+      </div>
+
+      <div class="threat-box" id="threatBox"></div>
+
+      <div class="coach-review" id="coachReview">
+        Сделайте ход — бот мгновенно подключит теорию лучших партий гроссмейстеров и покажет бриллиантовые продолжения.
+      </div>
+
+      <div class="moves-advice" id="movesAdvice"></div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span>История ходов</span>
+        <button id="btnCopyFen" style="padding:3px 8px; font-size:11px;">Копировать FEN</button>
+      </h3>
+      <div class="history-grid" id="historyGrid"></div>
+      <div class="fen-row">
+        <input type="text" id="fenInput" placeholder="Вставьте FEN позиции и нажмите Загрузить..." />
+        <button id="btnLoadFen">Загрузить FEN</button>
+      </div>
+    </div>
+
+    <div class="card" id="reviewCard">
+      <h3>
+        <span>📊 Точность и разбор партии</span>
+        <button id="btnInspectMistake" type="button" style="padding:3px 8px; font-size:11px;" title="Перейти к главной ошибке/зевку в партии">🔍 Разбор ошибок</button>
+      </h3>
+      <div class="review-stats">
+        <div class="acc-box"><span>♔ Белые</span><span class="acc-val" id="accWhite">—</span></div>
+        <div class="acc-box"><span>♚ Чёрные</span><span class="acc-val" id="accBlack">—</span></div>
+      </div>
+      <div class="cls-counts" id="clsCounts"></div>
+      <div class="eval-graph-wrap" title="График оценки позиции по ходам (нажмите на точку для просмотра хода)">
+        <svg id="evalGraph" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="review-inspect-bar" id="reviewInspectBar">
+        <span id="reviewInspectText">Просмотр хода #1</span>
+        <button id="btnExitReview" type="button" class="warn" style="padding:3px 8px; font-size:11px;">↺ В текущую</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="promoModal">
+  <div class="modal">
+    <div style="font-weight:700; font-size:15px;">Выберите фигуру для превращения</div>
+    <div class="promo-choices" id="promoChoices"></div>
+  </div>
+</div>
+
+<script src="/chess_advisor.js"></script>
+</body>
+</html>
