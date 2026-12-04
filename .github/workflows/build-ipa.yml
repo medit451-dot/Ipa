@@ -1,0 +1,79 @@
+name: Build iOS IPA for AltStore
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run unit tests
+        run: |
+          SIM_ID=$(xcrun simctl list devices available iPhone -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          for runtime in sorted(data.keys(), reverse=True):
+              for d in data[runtime]:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(d['udid'])
+                      sys.exit(0)
+          ")
+          xcodebuild \
+            -project ChessAdvisor.xcodeproj \
+            -scheme ChessAdvisor \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${SIM_ID}" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
+      - name: Build unsigned .app
+        run: |
+          xcodebuild \
+            -project ChessAdvisor.xcodeproj \
+            -scheme ChessAdvisor \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package ChessAdvisor.ipa
+        run: |
+          mkdir -p ipa_out/Payload
+          cp -R build/Build/Products/Release-iphoneos/ChessAdvisor.app ipa_out/Payload/
+          cd ipa_out
+          zip -qry ../ChessAdvisor.ipa Payload
+          cd ..
+          ls -lh ChessAdvisor.ipa
+
+      - name: Upload ChessAdvisor.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChessAdvisor-IPA
+          path: ChessAdvisor.ipa

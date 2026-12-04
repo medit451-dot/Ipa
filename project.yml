@@ -1,0 +1,55 @@
+name: ChessAdvisor
+options:
+  bundleIdPrefix: ai.arena
+  deploymentTarget:
+    iOS: "14.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+targets:
+  ChessAdvisor:
+    type: application
+    platform: iOS
+    sources:
+      - path: ChessAdvisor
+        excludes:
+          - Info.plist
+          - chess_advisor.html
+          - chess_advisor.css
+          - chess_advisor.js
+          - Assets.xcassets
+    resources:
+      - path: ChessAdvisor/chess_advisor.html
+      - path: ChessAdvisor/chess_advisor.css
+      - path: ChessAdvisor/chess_advisor.js
+      - path: ChessAdvisor/Assets.xcassets
+    info:
+      path: ChessAdvisor/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.arena.chessadvisor
+        PRODUCT_NAME: ChessAdvisor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_BITCODE: "NO"
+    scheme:
+      testTargets:
+        - ChessAdvisorTests
+  ChessAdvisorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ChessAdvisorTests
+    dependencies:
+      - target: ChessAdvisor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.arena.chessadvisor.tests
+        GENERATE_INFOPLIST_FILE: "YES"
