@@ -22,15 +22,6 @@ targets:
       - path: ChessAdvisor
         excludes:
           - Info.plist
-          - chess_advisor.html
-          - chess_advisor.css
-          - chess_advisor.js
-          - Assets.xcassets
-    resources:
-      - path: ChessAdvisor/chess_advisor.html
-      - path: ChessAdvisor/chess_advisor.css
-      - path: ChessAdvisor/chess_advisor.js
-      - path: ChessAdvisor/Assets.xcassets
     info:
       path: ChessAdvisor/Info.plist
     settings:
